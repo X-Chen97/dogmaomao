@@ -1,23 +1,216 @@
 {
   "version": 1,
+  "artVersion": "v4",
   "canvasSize": 320,
   "feetInset": 12,
   "alphaThreshold": 30,
-  "notes": "Add new ordered frames to the matching animation. Keep cycleSeconds unchanged when adding in-between frames. Pose scale applies before all images are aligned to the same feet baseline.",
+  "alignment": "canvas",
+  "sourceBaseline": 308,
+  "notes": [
+    "Keep the 320x320 source canvas and authored airborne motion. Do not crop, recenter, or resize individual frames.",
+    "Add ordered in-between frames without changing cycleSeconds/durationSeconds. once plays forward once; reverse actions use the explicitly reversed list.",
+    "sit_to_lie_01 replaces the cropped sit_smile/head_tilt_01 image. The lying endpoint is lie_to_sleep_01, avoiding the view-angle reversal in sit_to_lie_08/lie_awake. All original source files may be retained."
+  ],
   "animations": {
-    "sit": { "frames": ["sit_smile.png"] },
-    "happy": { "frames": ["sit_smile.png", "sit_happy.png"] },
-    "stand": { "frames": ["stand.png"] },
-    "walk_right": { "frames": ["walk_right_1.png", "walk_right_2.png", "walk_right_3.png", "walk_right_4.png"], "cycleSeconds": 0.96, "speed": 46 },
-    "walk_left": { "frames": ["walk_left_1.png", "walk_left_2.png", "walk_left_3.png", "walk_left_4.png"], "cycleSeconds": 0.96, "speed": 46 },
-    "run_right": { "frames": ["run_right_1.png", "run_right_2.png"], "cycleSeconds": 0.64, "speed": 100, "scale": 0.88 },
-    "run_left": { "frames": ["run_left_1.png", "run_left_2.png"], "cycleSeconds": 0.64, "speed": 100, "scale": 0.88 },
-    "eat": { "frames": ["eat_1.png", "eat_2.png"], "cycleSeconds": 1.15 },
-    "jump": { "frames": ["jump_beg.png"] },
-    "held": { "frames": ["held.png"] },
-    "stretch_right": { "frames": ["stretch_right.png"], "cycleSeconds": 3.5 },
-    "stretch_left": { "frames": ["stretch_left.png"], "cycleSeconds": 3.5 },
-    "lie": { "frames": ["lie_awake.png"], "scale": 0.68 },
-    "sleep": { "frames": ["sleep.png"], "scale": 1.05 }
+    "sit": {
+      "frames": [
+        "sit_to_lie_01.png"
+      ]
+    },
+    "happy": {
+      "frames": [
+        "sit_to_lie_01.png",
+        "head_tilt_02.png",
+        "head_tilt_03.png",
+        "head_tilt_04.png"
+      ],
+      "playback": "tilt",
+      "tiltInSeconds": 0.65,
+      "holdSeconds": 1.0,
+      "tiltOutSeconds": 0.65
+    },
+    "stand": {
+      "frames": [
+        "stand.png"
+      ]
+    },
+    "walk_right": {
+      "frames": [
+        "walk_right_01.png",
+        "walk_right_02.png",
+        "walk_right_03.png",
+        "walk_right_04.png",
+        "walk_right_05.png",
+        "walk_right_06.png",
+        "walk_right_07.png",
+        "walk_right_08.png",
+        "walk_right_09.png",
+        "walk_right_10.png",
+        "walk_right_11.png",
+        "walk_right_12.png"
+      ],
+      "playback": "loop",
+      "cycleSeconds": 0.96,
+      "speed": 46,
+      "authoredMotion": true
+    },
+    "walk_left": {
+      "frames": [
+        "walk_left_01.png",
+        "walk_left_02.png",
+        "walk_left_03.png",
+        "walk_left_04.png",
+        "walk_left_05.png",
+        "walk_left_06.png",
+        "walk_left_07.png",
+        "walk_left_08.png",
+        "walk_left_09.png",
+        "walk_left_10.png",
+        "walk_left_11.png",
+        "walk_left_12.png"
+      ],
+      "playback": "loop",
+      "cycleSeconds": 0.96,
+      "speed": 46,
+      "authoredMotion": true
+    },
+    "run_right": {
+      "frames": [
+        "run_right_01.png",
+        "run_right_02.png",
+        "run_right_03.png",
+        "run_right_04.png",
+        "run_right_05.png",
+        "run_right_06.png",
+        "run_right_07.png",
+        "run_right_08.png",
+        "run_right_09.png",
+        "run_right_10.png",
+        "run_right_11.png",
+        "run_right_12.png"
+      ],
+      "playback": "loop",
+      "cycleSeconds": 0.64,
+      "speed": 100,
+      "authoredMotion": true
+    },
+    "run_left": {
+      "frames": [
+        "run_left_01.png",
+        "run_left_02.png",
+        "run_left_03.png",
+        "run_left_04.png",
+        "run_left_05.png",
+        "run_left_06.png",
+        "run_left_07.png",
+        "run_left_08.png",
+        "run_left_09.png",
+        "run_left_10.png",
+        "run_left_11.png",
+        "run_left_12.png"
+      ],
+      "playback": "loop",
+      "cycleSeconds": 0.64,
+      "speed": 100,
+      "authoredMotion": true
+    },
+    "eat": {
+      "frames": [
+        "eat_1.png",
+        "eat_2.png"
+      ],
+      "playback": "loop",
+      "cycleSeconds": 1.15
+    },
+    "jump": {
+      "frames": [
+        "jump_beg.png"
+      ]
+    },
+    "held": {
+      "frames": [
+        "held.png"
+      ]
+    },
+    "stretch_right": {
+      "frames": [
+        "stretch_right.png"
+      ],
+      "cycleSeconds": 3.5
+    },
+    "stretch_left": {
+      "frames": [
+        "stretch_left.png"
+      ],
+      "cycleSeconds": 3.5
+    },
+    "sit_to_lie": {
+      "frames": [
+        "sit_to_lie_01.png",
+        "sit_to_lie_02.png",
+        "sit_to_lie_03.png",
+        "sit_to_lie_04.png",
+        "sit_to_lie_05.png",
+        "sit_to_lie_06.png",
+        "sit_to_lie_07.png",
+        "lie_to_sleep_01.png"
+      ],
+      "playback": "once",
+      "durationSeconds": 1.4,
+      "blendFrames": [
+        7
+      ]
+    },
+    "lie_to_sit": {
+      "frames": [
+        "lie_to_sleep_01.png",
+        "sit_to_lie_07.png",
+        "sit_to_lie_06.png",
+        "sit_to_lie_05.png",
+        "sit_to_lie_04.png",
+        "sit_to_lie_03.png",
+        "sit_to_lie_02.png",
+        "sit_to_lie_01.png"
+      ],
+      "playback": "once",
+      "durationSeconds": 1.25,
+      "blendFrames": [
+        1
+      ]
+    },
+    "lie": {
+      "frames": [
+        "lie_to_sleep_01.png"
+      ]
+    },
+    "lie_to_sleep": {
+      "frames": [
+        "lie_to_sleep_01.png",
+        "lie_to_sleep_02.png",
+        "lie_to_sleep_03.png",
+        "lie_to_sleep_04.png",
+        "lie_to_sleep_05.png",
+        "lie_to_sleep_06.png"
+      ],
+      "playback": "once",
+      "durationSeconds": 1.35
+    },
+    "sleep_to_lie": {
+      "frames": [
+        "lie_to_sleep_06.png",
+        "lie_to_sleep_05.png",
+        "lie_to_sleep_04.png",
+        "lie_to_sleep_03.png",
+        "lie_to_sleep_02.png",
+        "lie_to_sleep_01.png"
+      ],
+      "playback": "once",
+      "durationSeconds": 1.15
+    },
+    "sleep": {
+      "frames": [
+        "sleep.png"
+      ]
+    }
   }
 }

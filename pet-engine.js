@@ -5,13 +5,18 @@
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const random = (min, max) => min + Math.random() * (max - min);
 const moving = state => /^(walk|run)_/.test(state);
+const POSE_TRANSITIONS = {
+  sit_to_lie: [0, 1], lie_to_sit: [1, 0],
+  lie_to_sleep: [1, 2], sleep_to_lie: [2, 1]
+};
 const LABELS = {
-  sit: '安静陪着你', happy: '喜欢你摸摸头', stand: '看看周围',
-  walk_right: '慢悠悠散步', walk_left: '慢悠悠散步',
-  run_right: '开心小跑中', run_left: '开心小跑中',
-  eat: '谢谢你的好吃的', jump: '开心得跳起来', held: '轻轻抱起我',
-  stretch_right: '舒舒服服伸个懒腰', stretch_left: '舒舒服服伸个懒腰',
-  lie: '找个舒服的位置', sleep: '呼噜呼噜，睡个好觉'
+  sit: '坐着', happy: '歪头', stand: '站着',
+  walk_right: '散步', walk_left: '散步',
+  run_right: '小跑', run_left: '小跑',
+  eat: '正在吃东西', jump: '跳跃', held: '拖动中',
+  stretch_right: '伸懒腰', stretch_left: '伸懒腰',
+  sit_to_lie: '趴下', lie_to_sit: '起身', lie: '趴着',
+  lie_to_sleep: '准备睡觉', sleep_to_lie: '醒来', sleep: '睡觉中'
 };
 
 export class PetEngine {
@@ -27,6 +32,7 @@ export class PetEngine {
     this.animations = {};
     this.state = 'sit';
     this.stateTime = 0;
+    this._playbackFrom = 0;
     this.remaining = 12;
     this.auto = true;
     this.follow = false;
@@ -81,7 +87,7 @@ export class PetEngine {
   async _load() {
     try {
       const manifestURL = new URL('./assets/sprites/manifest.json', import.meta.url);
-      const response = await fetch(manifestURL);
+      const response = await fetch(manifestURL, { cache: 'no-cache' });
       if (!response.ok) throw new Error(`素材清单读取失败 (${response.status})`);
       const manifest = await response.json();
       if (manifest.version !== 1 || !manifest.animations || !manifest.canvasSize) {
@@ -90,7 +96,8 @@ export class PetEngine {
       this.manifest = manifest;
       this.animations = manifest.animations;
       const required = ['sit', 'happy', 'stand', 'walk_right', 'walk_left', 'run_right', 'run_left',
-        'eat', 'jump', 'held', 'stretch_right', 'stretch_left', 'lie', 'sleep'];
+        'eat', 'jump', 'held', 'stretch_right', 'stretch_left', 'lie', 'sleep',
+        ...Object.keys(POSE_TRANSITIONS)];
       const sources = new Map();
       for (const name of required) {
         const animation = this.animations[name];
@@ -106,7 +113,9 @@ export class PetEngine {
         }
       }
       await Promise.all([...sources].map(async ([key, source]) => {
-        const image = await this._loadImage(new URL(source.file, manifestURL));
+        const spriteURL = new URL(source.file, manifestURL);
+        spriteURL.searchParams.set('v', manifest.artVersion || manifest.version);
+        const image = await this._loadImage(spriteURL);
         if (!this._destroyed) this.images.set(key, this._normalize(image, source.scale));
       }));
       if (this._destroyed) return this;
@@ -118,7 +127,7 @@ export class PetEngine {
       this._schedule();
       return this;
     } catch (cause) {
-      const error = new Error(`小狗还没准备好：${cause.message || '素材载入失败'}。请刷新页面重试。`);
+      const error = new Error(`素材载入失败：${cause.message || '读取失败'}。请刷新页面重试。`);
       error.cause = cause;
       if (!this._destroyed) this._call('onError', error);
       throw error;
@@ -158,13 +167,23 @@ export class PetEngine {
     const width = (right - left + 1) * scale;
     const height = (bottom - top + 1) * scale;
     const x = (size - source.width * scale) / 2 + left * scale;
-    const y = size - this.manifest.feetInset - height;
+    // v4 frames share a canvas. Preserve their deliberate lift above the floor
+    // (especially the airborne running frames), instead of grounding each crop.
+    const y = this.manifest.alignment === 'canvas' ?
+      size - this.manifest.feetInset - (this.manifest.sourceBaseline - top) * scale :
+      size - this.manifest.feetInset - height;
     const normalized = document.createElement('canvas');
     normalized.width = normalized.height = size;
     const target = normalized.getContext('2d');
     target.imageSmoothingEnabled = true;
     target.imageSmoothingQuality = 'high';
-    target.drawImage(source, left, top, right - left + 1, bottom - top + 1, x, y, width, height);
+    if (this.manifest.alignment === 'canvas') {
+      target.drawImage(source, (size - source.width * scale) / 2,
+        size - this.manifest.feetInset - this.manifest.sourceBaseline * scale,
+        source.width * scale, source.height * scale);
+    } else {
+      target.drawImage(source, left, top, right - left + 1, bottom - top + 1, x, y, width, height);
+    }
     return { canvas: normalized, bounds: { x, y, width, height } };
   }
 
@@ -182,35 +201,37 @@ export class PetEngine {
       this.auto = true;
       this.follow = false;
       this.restingState = 'sit';
-      this._enter('sit', random(5, 8));
+      this._routeTo('sit', random(5, 8));
     } else if (name === 'sit') {
       this.auto = false;
       this.follow = false;
       this.restingState = 'sit';
-      this._enter('sit', Infinity);
+      this._routeTo('sit', Infinity);
     } else if (name === 'sleep') {
       this.auto = false;
       this.follow = false;
       this.restingState = 'sleep';
-      this._sequence([['lie', 2.4], ['sleep', Infinity]]);
+      this._routeTo('sleep', Infinity);
     } else if (name === 'walk' || name === 'run') {
       this.auto = false;
       this.follow = false;
       this.restingState = 'sit';
-      this._enter(`${name}_${direction}`, name === 'walk' ? 7 : 3.8);
+      this._routeTo(`${name}_${direction}`, name === 'walk' ? 7 : 3.8);
     } else if (name === 'pet') {
-      this._enter('happy', 2.8);
+      this._routeTo('happy', 2.8);
       this._hearts(3);
     } else if (name === 'feed') {
-      this._enter('eat', 4.8);
+      this._routeTo('eat', 4.8);
       this._hearts(2);
     } else if (name === 'stretch') {
-      this._enter(`stretch_${direction}`, 3.5);
+      this._routeTo(`stretch_${direction}`, 3.5);
     } else if (name === 'jump') {
-      this._enter('jump', 1.7);
+      this._routeTo('jump', 1.7);
       this._hearts(2);
     }
-    this._call('onInteraction', { type: name, label: LABELS[this.state] });
+    this._followHold = Math.max(5, [this.remaining, ...this.queue.map(step => step[1])]
+      .filter(Number.isFinite).reduce((sum, duration) => sum + duration, 0) + 0.5);
+    this._call('onInteraction', { type: name, label: name === 'pet' ? '已摸头' : LABELS[this.state] });
     this._setVisual(0);
     this._draw();
     return true;
@@ -235,9 +256,9 @@ export class PetEngine {
     this._followHold = 0;
     this.queue = [];
     if (this.follow) {
-      this._enter('sit', Infinity);
+      this._routeTo('sit', Infinity);
     } else {
-      this._enter(this.restingState, this.auto ? 10 : Infinity);
+      this._routeTo(this.restingState, this.auto ? 10 : Infinity);
     }
     this._notifyState();
   }
@@ -273,9 +294,10 @@ export class PetEngine {
   _minX() { return this.petSize * 0.43 + 12; }
   _maxX() { return Math.max(this._minX(), this.width - this.petSize * 0.43 - 12); }
 
-  _enter(state, duration) {
+  _enter(state, duration, from = 0) {
     this.state = state;
     this.stateTime = 0;
+    this._playbackFrom = from;
     this.remaining = duration;
     if (state.endsWith('_left')) this.facing = -1;
     if (state.endsWith('_right')) this.facing = 1;
@@ -288,20 +310,50 @@ export class PetEngine {
     if (step) this._enter(...step);
   }
 
+  _poseProgress() {
+    const animation = this.animations[this.state];
+    return clamp(this._playbackFrom + this.stateTime / (animation?.durationSeconds || 1), 0, 1);
+  }
+
+  _posePosition() {
+    const transition = POSE_TRANSITIONS[this.state];
+    if (transition) return transition[0] + (transition[1] - transition[0]) * this._poseProgress();
+    return this.state === 'sleep' ? 2 : this.state === 'lie' ? 1 : 0;
+  }
+
+  // Positions 0 / 1 / 2 mean sitting / lying / asleep. Reversing an interrupted
+  // transition starts at its current frame, rather than snapping to an endpoint.
+  _routeTo(state, duration) {
+    let position = this._posePosition();
+    const target = state === 'sleep' ? 2 : state === 'lie' ? 1 : 0;
+    const steps = [];
+    const add = (name, from) => {
+      const progress = clamp(from, 0, 1);
+      if (progress < 0.999) steps.push([name, this.animations[name].durationSeconds * (1 - progress), progress]);
+    };
+    if (position > target) {
+      if (position > 1) { add('sleep_to_lie', 2 - position); position = 1; }
+      if (target === 0 && position > 0) add('lie_to_sit', 1 - position);
+    } else if (position < target) {
+      if (position < 1) { add('sit_to_lie', position); position = 1; }
+      if (target === 2 && position < 2) add('lie_to_sleep', position - 1);
+    }
+    steps.push([state, duration]);
+    this._sequence(steps);
+  }
+
   _finish() {
     const next = this.queue.shift();
     if (next) return this._enter(...next);
-    if (this.follow) return this._enter('sit', Infinity);
+    if (this.follow) return this._routeTo('sit', Infinity);
     if (!this.auto) {
-      if (this.restingState === 'sleep' && this.state !== 'sleep') {
-        this._sequence([['lie', 2.2], ['sleep', Infinity]]);
-      } else this._enter(this.restingState, Infinity);
+      this._routeTo(this.restingState, Infinity);
       return;
     }
     if (['happy', 'eat', 'jump'].includes(this.state) || this.state.startsWith('stretch')) {
       return this._enter('sit', random(9, 15));
     }
-    if (this.state === 'sleep') return this._sequence([['lie', 3], ['sit', 12]]);
+    if (this.state === 'sleep') return this._routeTo('sit', 12);
     this._pickNext();
   }
 
@@ -319,7 +371,7 @@ export class PetEngine {
     } else if (chance < 0.88) {
       this._sequence([[`stretch_${direction}`, 3.5], ['sit', 14]]);
     } else {
-      this._sequence([['lie', random(5, 9)], ['sleep', random(35, 60)], ['lie', 3], ['sit', 12]]);
+      this._routeTo('sleep', random(35, 60));
     }
   }
 
@@ -336,13 +388,16 @@ export class PetEngine {
       this._draw();
       return;
     }
-    this.stateTime += dt;
+    // Finish slowing down before spending any of the new pose's animation time.
+    const poseCanAdvance = moving(this.state) || Math.abs(this.velocity) <= 3;
+    if (poseCanAdvance) this.stateTime += dt;
     if (this.lift > 0) {
       this.fallVelocity += 900 * dt;
       this.lift = Math.max(0, this.lift - this.fallVelocity * dt);
       if (!this.lift) this.fallVelocity = 0;
     }
-    if (this.follow && this._followTarget !== null && this._followHold <= 0 && !this._reducedMotion) {
+    if (this.follow && !this.queue.length && !POSE_TRANSITIONS[this.state] &&
+        this._followTarget !== null && this._followHold <= 0 && !this._reducedMotion) {
       const distance = this._followTarget - this.x;
       const threshold = this.petSize * (moving(this.state) ? 0.26 : 0.65);
       if (Math.abs(distance) > threshold) {
@@ -382,7 +437,7 @@ export class PetEngine {
       this.gaitCycle += Math.abs(distance) / (gait.speed * speedRatio * gait.cycleSeconds);
     }
     this._displayState = displayed;
-    this.remaining -= dt;
+    if (poseCanAdvance) this.remaining -= dt;
     if (this.remaining <= 0) this._finish();
     this._setVisual(dt);
     this._draw();
@@ -396,13 +451,17 @@ export class PetEngine {
     if (!animation) return;
     let index = 0;
     if (moving(state)) index = Math.floor(this.gaitCycle * animation.frames.length);
-    else if (state === 'happy') {
+    else if (animation.playback === 'tilt') {
       // One slow tilt, one hold, then return. Never oscillates on hover.
       const count = animation.frames.length;
-      const tilt = this.stateTime < 0.75 ? clamp((this.stateTime - 0.2) / 0.55, 0, 1) :
-        this.stateTime < 1.65 ? 1 : 1 - clamp((this.stateTime - 1.65) / 0.55, 0, 1);
+      const inward = animation.tiltInSeconds;
+      const holdEnd = inward + animation.holdSeconds;
+      const tilt = this.stateTime < inward ? clamp(this.stateTime / inward, 0, 1) :
+        this.stateTime < holdEnd ? 1 : 1 - clamp((this.stateTime - holdEnd) / animation.tiltOutSeconds, 0, 1);
       index = Math.round(tilt * (count - 1));
-    } else if (state === 'eat') {
+    } else if (animation.playback === 'once') {
+      index = Math.round(this._poseProgress() * (animation.frames.length - 1));
+    } else if (animation.playback === 'loop') {
       index = Math.floor(this.stateTime / animation.cycleSeconds * animation.frames.length);
     } else if (animation.frames.length > 1 && animation.cycleSeconds) {
       index = Math.min(animation.frames.length - 1,
@@ -412,8 +471,11 @@ export class PetEngine {
     const key = `${file}:${animation.scale || 1}`;
     const sprite = this.images.get(key);
     if (key !== this._currentKey && sprite) {
+      const authoredSequence = animation.playback === 'once' || animation.playback === 'tilt' ||
+        this.animations[this._renderedState]?.playback === 'once';
       const canBlend = !this._reducedMotion && !moving(state) && !moving(this._renderedState) &&
-        state !== 'held' && this._renderedState !== 'held' && state !== 'eat';
+        state !== 'held' && this._renderedState !== 'held' && state !== 'eat' &&
+        (!authoredSequence || animation.blendFrames?.includes(index));
       this._previousSprite = canBlend ? this._currentSprite : null;
       this._blendRemaining = this._previousSprite ? 0.18 : 0;
       this._currentSprite = sprite;
@@ -433,7 +495,7 @@ export class PetEngine {
       if (moving(state)) {
         const gait = this.animations[state];
         const activity = Math.min(1, Math.abs(this.velocity) / (gait.speed * this.petSize / 150));
-        bob = (state.startsWith('run') ? 1.9 : 0.6) * this.petSize / 150 * activity *
+        bob = (gait.authoredMotion ? 0 : state.startsWith('run') ? 1.9 : 0.6) * this.petSize / 150 * activity *
           (1 - Math.cos(this.gaitCycle * Math.PI * 4)) / 2;
       } else if (state === 'jump') {
         const progress = clamp((this.stateTime - 0.15) / 0.75, 0, 1);
@@ -446,7 +508,9 @@ export class PetEngine {
       }
     }
     const elevation = this.lift + bob;
-    const shadowFactor = clamp(1 - elevation / Math.max(this.petSize, 1), 0.45, 1);
+    const spriteBottom = this._currentSprite.bounds.y + this._currentSprite.bounds.height;
+    const authoredLift = moving(state) ? Math.max(0, this.manifest.canvasSize - this.manifest.feetInset - spriteBottom) * this.petSize / this.manifest.canvasSize : 0;
+    const shadowFactor = clamp(1 - (elevation + authoredLift) / Math.max(this.petSize, 1), 0.45, 1);
     ctx.save();
     ctx.globalAlpha = 0.10 * shadowFactor;
     ctx.fillStyle = '#6b674d';
@@ -585,7 +649,7 @@ export class PetEngine {
         this._enter('sit', 3.5);
         this._setVisual(0);
         this._draw();
-        this._call('onInteraction', { type: 'drop', label: '轻轻放下，继续陪你' });
+        this._call('onInteraction', { type: 'drop', label: '已放下' });
         return;
       }
       if (cancelled || performance.now() - pointer.time > 800) return;
@@ -645,7 +709,7 @@ export class PetEngine {
   }
 
   _notifyState() {
-    this._call('onState', { state: this.state, label: this._paused ? '休息一下，等你回来' : LABELS[this.state] || '陪在你身边',
+    this._call('onState', { state: this.state, label: this._paused ? '已暂停' : LABELS[this.state] || '待机',
       mode: this.mode, paused: this._paused });
   }
 

@@ -1,4 +1,4 @@
-import { PetEngine } from './pet-engine.js';
+import { PetEngine } from './pet-engine.js?v=4';
 
 const $ = (selector) => document.querySelector(selector);
 const storageKey = 'dogmaomao.preferences.v1';
@@ -10,7 +10,7 @@ let paused = false;
 let ready = false;
 let pet;
 let bubbleTimer;
-let currentLabel = '毛毛马上就来…';
+let currentLabel = '加载中…';
 const size = ['small', 'medium', 'large'].includes(preferences.size) ? preferences.size : 'medium';
 const savePreferences = () => { try { localStorage.setItem(storageKey, JSON.stringify(preferences)); } catch {} };
 
@@ -41,7 +41,7 @@ function setPaused(value) {
   $('#pause-toggle').setAttribute('aria-pressed', String(value));
   $('#pause-toggle use').setAttribute('href', value ? '#i-play' : '#i-pause');
   $('#pause-toggle span').textContent = value ? '继续' : '暂停';
-  $('#state-label').textContent = value ? '暂停一下，毛毛还在' : currentLabel;
+  $('#state-label').textContent = value ? '已暂停' : currentLabel;
 }
 $('#pause-toggle').disabled = true;
 $('#pause-toggle').addEventListener('click', () => setPaused(!paused));
@@ -109,28 +109,27 @@ async function initialize() {
   ready = false;
   pet?.destroy();
   $('#loading').hidden = false;
-  $('#loading p').textContent = '毛毛正在跑过来…';
+  $('#loading p').textContent = '加载中…';
   $('#retry').hidden = true;
-  pet = new PetEngine($('#pet-canvas'), {
-    onState(info) {
-      currentLabel = info.label;
-      $('#follow-toggle').checked = info.mode === 'follow';
-      if (!paused) $('#state-label').textContent = currentLabel;
-      document.querySelector('[data-action="auto"]').setAttribute('aria-pressed', String(info.mode === 'auto'));
-    },
-    onInteraction(info) { say(info.label); },
-    onError() { $('#state-label').textContent = '图片暂时没有加载好'; },
-  });
-  pet.setSize($('input[name="pet-size"]:checked').value);
-  pet.setReducedMotion($('#motion-toggle').checked);
   try {
+    pet = new PetEngine($('#pet-canvas'), {
+      onState(info) {
+        currentLabel = info.label;
+        $('#follow-toggle').checked = info.mode === 'follow';
+        if (!paused) $('#state-label').textContent = currentLabel;
+        document.querySelector('[data-action="auto"]').setAttribute('aria-pressed', String(info.mode === 'auto'));
+      },
+      onInteraction(info) { say(info.label); },
+      onError() { $('#state-label').textContent = '素材加载失败'; },
+    });
+    pet.setSize($('input[name="pet-size"]:checked').value);
+    pet.setReducedMotion($('#motion-toggle').checked);
     await pet.load();
     ready = true;
     document.querySelectorAll('[data-action], #more-toggle, #pause-toggle').forEach(button => { button.disabled = false; });
     $('#loading').hidden = true;
-    say('汪！毛毛来陪你啦。');
   } catch (error) {
-    $('#loading p').textContent = '毛毛迷路了一小会，请检查网络后重试。';
+    $('#loading p').textContent = '加载失败，请检查网络后重试。';
     $('#retry').hidden = false;
     console.error('Unable to load Maomao assets:', error);
   }

@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#edf4ef">
-  <meta name="description" content="毛毛的小房间。摸摸头、散散步、喂一根小骨头，让小狗在每个平凡日子里陪着你。">
+  <meta name="description" content="毛毛的小房间：可以摸头、喂食、散步和拖动的互动小狗。">
   <title>毛毛的小房间 · Dog Maomao</title>
   <link rel="icon" href="./assets/paw.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=4">
+  <script type="module" src="./app.js?v=4"></script>
 </head>
 <body>
   <svg class="icon-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -26,7 +26,7 @@
   </defs></svg>
   <div class="app-shell">
     <header class="app-header">
-      <a class="brand" href="./" aria-label="毛毛的小房间 首页"><span class="brand-mark"><svg class="icon paw"><use href="#i-paw"/></svg></span><span>毛毛的小房间<span class="brand-sub">A little everyday company</span></span></a>
+      <a class="brand" href="./" aria-label="毛毛的小房间 首页"><span class="brand-mark"><svg class="icon paw"><use href="#i-paw"/></svg></span><span>毛毛的小房间</span></a>
       <div class="header-actions">
         <button class="icon-button" id="theme-toggle" aria-label="切换到夜晚" title="切换昼夜"><svg class="icon"><use href="#i-moon"/></svg></button>
         <button class="icon-button" id="settings-open" aria-label="打开偏好设置" title="偏好设置"><svg class="icon"><use href="#i-settings"/></svg></button>
@@ -34,20 +34,14 @@
     </header>
     <main>
       <section class="room" aria-label="毛毛的互动房间">
-        <div class="room-intro">
-          <div class="eyebrow"><span class="tiny-line"></span> 今天，也在你身边</div>
-          <h1>你忙你的，<br>我陪着你。</h1>
-          <p>小小的房间，满满的陪伴。</p>
-        </div>
         <div class="window" aria-hidden="true"><div class="sky-glow"></div><div class="cloud cloud-one"></div><div class="cloud cloud-two"></div><span class="star s1">✦</span><span class="star s2">✦</span><span class="star s3">✧</span><div class="window-cross"></div><div class="sill"></div></div>
         <div class="light-patch" aria-hidden="true"></div>
         <div class="floor" aria-hidden="true"></div><div class="rug" aria-hidden="true"></div>
         <svg class="plant" viewBox="0 0 140 230" aria-hidden="true"><path d="M69 172C76 124 57 68 72 28M68 130C43 118 38 96 35 74M71 100C98 87 107 67 110 45" fill="none" stroke="#5c806a" stroke-width="4"/><path d="M69 90C42 71 39 44 54 40c18-5 26 29 15 50M73 55C91 45 98 11 81 9c-18-3-21 26-8 46M68 141C42 144 18 122 24 111c9-16 35 5 44 30M85 91C103 95 128 75 121 64c-10-15-29 8-36 27M39 97C20 85 12 58 26 55c15-4 25 25 13 42" fill="#7b9e83"/><path d="M48 170h48l-7 50H55Z" fill="#c6a28c"/><path d="M45 167h54v12H45Z" fill="#d7b39a"/><path d="M62 184v24" stroke="#ead0bd" stroke-width="3" stroke-linecap="round"/></svg>
         <canvas id="pet-canvas" tabindex="0" aria-label="毛毛。轻点摸头，双击蹦跳，按住拖动。也可以使用下方按钮。"></canvas>
-        <div class="room-status"><span class="status-paw">🐾</span><span id="state-label" role="status">毛毛马上就来…</span></div>
-        <div class="room-caption" aria-hidden="true">MAOMAO'S LITTLE ROOM</div>
+        <div class="room-status"><span class="status-paw">🐾</span><span id="state-label" role="status">加载中…</span></div>
         <div id="bubble" class="bubble" role="status" aria-live="polite"></div>
-        <div id="loading" class="loading"><span class="loading-paw">🐾</span><p>毛毛正在跑过来…</p><button id="retry" hidden>再试一次</button></div>
+        <div id="loading" class="loading"><span class="loading-paw">🐾</span><p>加载中…</p><button id="retry" hidden>重试</button></div>
       </section>
       <section class="interaction-area" aria-label="和毛毛互动">
         <div class="interaction-top"><p id="interaction-hint">轻点摸摸头 · 按住可以抱起来</p><button class="quiet-button" id="pause-toggle" aria-pressed="false"><svg class="icon"><use href="#i-pause"/></svg><span>暂停</span></button></div>
@@ -63,12 +57,11 @@
         </div>
       </section>
     </main>
-    <footer><span>陪伴，是最简单的小幸福。</span><span>为每一次小小的相遇 <svg class="icon"><use href="#i-heart"/></svg></span></footer>
   </div>
   <dialog id="settings-dialog" aria-labelledby="settings-title">
-    <div class="dialog-heading"><h2 id="settings-title">让陪伴刚刚好</h2><button class="icon-button" id="settings-close" aria-label="关闭设置"><svg class="icon"><use href="#i-close"/></svg></button></div>
-    <fieldset><legend>毛毛的大小</legend><div class="size-options"><label><input type="radio" name="pet-size" value="small"><span>小小只</span></label><label><input type="radio" name="pet-size" value="medium" checked><span>刚刚好</span></label><label><input type="radio" name="pet-size" value="large"><span>大一点</span></label></div></fieldset>
-    <label class="setting-row"><span>跟着鼠标走<small>在电脑上，带毛毛四处逛逛</small></span><input type="checkbox" id="follow-toggle" role="switch"></label>
+    <div class="dialog-heading"><h2 id="settings-title">偏好设置</h2><button class="icon-button" id="settings-close" aria-label="关闭设置"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <fieldset><legend>毛毛的大小</legend><div class="size-options"><label><input type="radio" name="pet-size" value="small"><span>小</span></label><label><input type="radio" name="pet-size" value="medium" checked><span>中</span></label><label><input type="radio" name="pet-size" value="large"><span>大</span></label></div></fieldset>
+    <label class="setting-row"><span>跟着鼠标走<small>仅适用于鼠标设备</small></span><input type="checkbox" id="follow-toggle" role="switch"></label>
     <label class="setting-row"><span>轻柔模式<small>减少走动、跳跃和漂浮效果</small></span><input type="checkbox" id="motion-toggle" role="switch"></label>
     <p class="settings-note">偏好只保存在当前设备。手机、平板和电脑都可以打开这个房间。</p>
   </dialog>
