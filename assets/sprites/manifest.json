@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "canvasSize": 320,
+  "feetInset": 12,
+  "alphaThreshold": 30,
+  "notes": "Add new ordered frames to the matching animation. Keep cycleSeconds unchanged when adding in-between frames. Pose scale applies before all images are aligned to the same feet baseline.",
+  "animations": {
+    "sit": { "frames": ["sit_smile.png"] },
+    "happy": { "frames": ["sit_smile.png", "sit_happy.png"] },
+    "stand": { "frames": ["stand.png"] },
+    "walk_right": { "frames": ["walk_right_1.png", "walk_right_2.png", "walk_right_3.png", "walk_right_4.png"], "cycleSeconds": 0.96, "speed": 46 },
+    "walk_left": { "frames": ["walk_left_1.png", "walk_left_2.png", "walk_left_3.png", "walk_left_4.png"], "cycleSeconds": 0.96, "speed": 46 },
+    "run_right": { "frames": ["run_right_1.png", "run_right_2.png"], "cycleSeconds": 0.64, "speed": 100, "scale": 0.88 },
+    "run_left": { "frames": ["run_left_1.png", "run_left_2.png"], "cycleSeconds": 0.64, "speed": 100, "scale": 0.88 },
+    "eat": { "frames": ["eat_1.png", "eat_2.png"], "cycleSeconds": 1.15 },
+    "jump": { "frames": ["jump_beg.png"] },
+    "held": { "frames": ["held.png"] },
+    "stretch_right": { "frames": ["stretch_right.png"], "cycleSeconds": 3.5 },
+    "stretch_left": { "frames": ["stretch_left.png"], "cycleSeconds": 3.5 },
+    "lie": { "frames": ["lie_awake.png"], "scale": 0.68 },
+    "sleep": { "frames": ["sleep.png"], "scale": 1.05 }
+  }
+}
